@@ -22,7 +22,7 @@ class LootHandler:
             for row in reader:
                 item_list.append(LootItem(id=row[0], name=row[1]))
 
-        self.instance_items = item_list[:3]
-        self.ignored_items = item_list[-13:]
-        self.items = item_list[3:-13]
+        self.instance_items = item_list[:5]
+        self.ignored_items = item_list[-14:]
+        self.items = item_list[5:-14]
 

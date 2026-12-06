@@ -10,7 +10,7 @@ LOOT_WINDOW = timedelta(minutes=5)
 TIMESTAMP_FMT = "%Y.%m.%d %H:%M:%S"
 
 class BastionLogManager:
-    def __init__(self, log_path: str | Path = "", hours_cutoff: int = 24):
+    def __init__(self, log_path: str | Path = "", hours_cutoff: int = 72):
         self.log_path: str | Path = log_path
         self.hours_cutoff: int = hours_cutoff
         self.pattern: re.Pattern[bytes] = LOG_PATTERNS
