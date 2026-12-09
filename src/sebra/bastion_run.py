@@ -333,8 +333,8 @@ class BastionRun:
             item = self.__get_loot_item_by_id(id=key)
             if item is None:
                 continue
-            # if mythic_only and item not in self.loot_handler.items[72:]:
-            #     continue
+            if mythic_only and item not in self.loot_handler.items[72:]:
+                continue
             name = f"**{item.name}**" if "Firm" in item.name else f"{item.name}"
             val = val + f"{name}: "
             counts = Counter(self.loot[key])
