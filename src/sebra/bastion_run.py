@@ -99,7 +99,7 @@ class BastionRun:
         self.loot: dict[str, list[str]] = []
         self.__get_logs()
         self.__remove_junk_items()
-        self.__get_looters()
+        self.__get_loot()
         self.analyze_logs()
 
 
@@ -126,12 +126,8 @@ class BastionRun:
         return None
 
     def get_dragon_count(self) -> int:
-        count = 0
         phase5 = self.get_phase_by_number(5)
-        for objective in phase5.objectives:
-            if isinstance(objective, SiegeDragon):
-                count += 1
-        return count
+        return sum(isinstance(dragons, SiegeDragon) for dragons in phase5.objectives)
 
     def assign_phase_start_time(self, phase_number: int, start_time: datetime) -> None:
         phase = self.get_phase_by_number(phase_number)
@@ -150,14 +146,13 @@ class BastionRun:
         for item in self.loot_handler.items:
             if item.id == id:
                 return item
-        return self.__get_instance_item_by_id(id)
 
     def __get_instance_item_by_id(self, id: str):
         for item in self.loot_handler.instance_items:
             if item.id == id:
                 return item
 
-    def __get_looters(self):
+    def __get_loot(self):
         grouped: dict[str, list[str]] = defaultdict(list)
         LOOT_PATTERN = re.compile(
             r"^(.+?)\s+(?:has|have)\s+acquired\s+(?:\d+\s+)?\[item:(\d+)(?:;[^\]]*)?\](?:\([a-z]+\))?\.?$"
@@ -314,12 +309,32 @@ class BastionRun:
         line = line + f" [{score}]"
         return line
 
-    def get_loot_info_as_str(self):
+    def get_instance_items_as_str(self) -> str:
+        value = ""
+        for key in reversed(self.loot):
+            item = self.__get_instance_item_by_id(id = key)
+            if item is None:
+                continue
+            value = value + f"{item.name}: "
+            counts = Counter(self.loot[key])
+            value = value + ", ".join(
+                f"{user} (x{count})" if count > 1 else user
+                for user, count in counts.items()
+            )
+            value = value + "\n"
+        return value
+
+    def get_loot_info_as_str(self, mythic_only=True):
         val = ""
-        for key in self.loot:
-            print(key)
+        box_loot = self.loot
+        for key in reversed(box_loot):
             item = self.__get_loot_item_by_id(id=key)
-            val = val + f"{item.name}: "
+            if item is None:
+                continue
+            if mythic_only and item not in self.loot_handler.items[72:]:
+                continue
+            name = f"**{item.name}**" if "Firm" in item.name else f"{item.name}"
+            val = val + f"{name}: "
             counts = Counter(self.loot[key])
             val = val + ", ".join(
                 f"{user} (x{count})" if count > 1 else user
@@ -337,28 +352,28 @@ class BastionRun:
         dragon_rider_3k = (self.key_rider + self.key_dragon + self.commander_mobs) * 1002
         pods_turrets_tanks = (self.pods + self.turrets + self.tanks + self.g4_tanks) * 334
         signal_towers_barricades = (self.signal_towers * 334) + (self.barricades * 266)
-        return f"""
-EB report for {self.phases[0].start_time}
-{SEPARATOR}
-{self.phase_stats_as_str(1)}
-{self.phase_stats_as_str(2)}
-{self.phase_stats_as_str(3)}
-{self.phase_stats_as_str(4)}
-{self.phase_stats_as_str(5)}
-{SEPARATOR}
-Total: {total_duration}
-{SEPARATOR}
-{self.g4_commanders_as_str()}
-Sins: {self.sin_mobs}/{SIN_MOBS}, Bards: {self.bard_mobs}/{BARD_MOBS}, Gunners: {self.gunner_mobs}/{(GUNNER_MOBS)} [{sins_gunners_bards}]
-Key Dragon: {self.key_dragon}/1, Key Rider: {self.key_rider}/1, Commander Mobs: {self.commander_mobs}/{COMMANDER_MOBS} [{dragon_rider_3k}]
-Pods: {self.pods}, Turrets: {self.turrets}, Tanks: {self.tanks}/{TANKS}, G4 Tanks: {self.g4_tanks}/{G4_TANKS} [{pods_turrets_tanks}]
-Signal Towers: {self.signal_towers}/{SIGNAL_TOWERS}, Barricades: {self.barricades}/{BARRICADES} [{signal_towers_barricades}]
-Disciples saved: {self.disciples}, Gate saved: {"Yes" if self.inner_gate else "No"} [{self.calculate_losses()}]
-Adds: {self.__junk_mobs_to_str()} [{self.__calculate_junk_mobs_points()}]
-{SEPARATOR}
-Final Score: {self.score}
-{SEPARATOR}
-LOOT INFORMATION
-{SEPARATOR}
-{self.get_loot_info_as_str()}
-"""
+        return f"\n"\
+            f"EB report for {self.phases[0].start_time}\n"\
+            f"{SEPARATOR}\n"\
+            f"{self.phase_stats_as_str(1)}\n"\
+            f"{self.phase_stats_as_str(2)}\n"\
+            f"{self.phase_stats_as_str(3)}\n"\
+            f"{self.phase_stats_as_str(4)}\n"\
+            f"{self.phase_stats_as_str(5)}\n"\
+            f"{SEPARATOR}\n"\
+            f"Total: {total_duration}\n"\
+            f"{SEPARATOR}\n"\
+            f"{self.g4_commanders_as_str()}\n"\
+            f"Sins: {self.sin_mobs}/{SIN_MOBS}, Bards: {self.bard_mobs}/{BARD_MOBS}, Gunners: {self.gunner_mobs}/{(GUNNER_MOBS)} [{sins_gunners_bards}]\n"\
+            f"Key Dragon: {self.key_dragon}/1, Key Rider: {self.key_rider}/1, Commander Mobs: {self.commander_mobs}/{COMMANDER_MOBS} [{dragon_rider_3k}]\n"\
+            f"Pods: {self.pods}, Turrets: {self.turrets}, Tanks: {self.tanks}/{TANKS}, G4 Tanks: {self.g4_tanks}/{G4_TANKS} [{pods_turrets_tanks}]\n"\
+            f"Signal Towers: {self.signal_towers}/{SIGNAL_TOWERS}, Barricades: {self.barricades}/{BARRICADES} [{signal_towers_barricades}]\n"\
+            f"Disciples saved: {self.disciples}, Gate saved: {"Yes" if self.inner_gate else "No"} [{self.calculate_losses()}]\n"\
+            f"Adds: {self.__junk_mobs_to_str()} [{self.__calculate_junk_mobs_points()}]\n"\
+            f"{SEPARATOR}\n"\
+            f"Final Score: {self.score}\n"\
+            f"{SEPARATOR}\n"\
+            f"LOOT INFORMATION\n"\
+            f"{SEPARATOR}\n"\
+            f"{self.get_loot_info_as_str()}\n"\
+            f"{self.get_instance_items_as_str()}"

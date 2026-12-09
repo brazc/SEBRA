@@ -159,6 +159,8 @@ ENV/
 env.bak/
 venv.bak/
 
+config.ini
+
 # Conda environments
 conda-meta/
 
