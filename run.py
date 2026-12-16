@@ -21,6 +21,5 @@ def main() -> None:
     app = BastionRun(config['Defaults']['log_path'])
     print(app)
 
-
 if __name__ == "__main__":
     main()

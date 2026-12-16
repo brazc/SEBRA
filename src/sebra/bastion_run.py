@@ -132,6 +132,8 @@ class BastionRun:
     def assign_phase_start_time(self, phase_number: int, start_time: datetime) -> None:
         phase = self.get_phase_by_number(phase_number)
         if phase:
+            if phase.number > 1 and phase_number != 3:
+                start_time = start_time + timedelta(seconds=90)
             phase.start_time = start_time
 
 
@@ -262,9 +264,9 @@ class BastionRun:
 
     def get_duration_as_str(self, objective_time: datetime | timedelta | None, phase_begin: datetime | None = None) -> str:
         if phase_begin is not None and isinstance(objective_time, datetime):
-            total_seconds = int(abs(objective_time - phase_begin).total_seconds())
+            total_seconds = int((objective_time - phase_begin).total_seconds())
         elif isinstance(objective_time, timedelta):
-            total_seconds = int(abs(objective_time).total_seconds())
+            total_seconds = int((objective_time).total_seconds())
         else:
             return "--:--"
         minutes, seconds = divmod(total_seconds, 60)
@@ -296,12 +298,12 @@ class BastionRun:
         score = 0
         hakunta_slain = self.hakunta.timestamp is not None
         rakunta_slain = self.rakunta.timestamp is not None
-        line = f"{CMD_HAKUNTA}: {"1" if hakunta_slain else "0"}/1 "
+        line = f"{CMD_HAKUNTA}: {'1' if hakunta_slain else '0'}/1 "
         if hakunta_slain:
             line = line + f"({self.get_duration_as_str(self.hakunta.duration)}) "
             score = score + self.hakunta.points
 
-        line = line + f"{CMD_RAKUNTA}: {"1" if rakunta_slain else "0"}/1 "
+        line = line + f"{CMD_RAKUNTA}: {'1' if rakunta_slain else '0'}/1 "
         if rakunta_slain:
             line = line + f"({self.get_duration_as_str(self.rakunta.duration)}) "
             score = score + self.rakunta.points
@@ -331,8 +333,8 @@ class BastionRun:
             item = self.__get_loot_item_by_id(id=key)
             if item is None:
                 continue
-            if mythic_only and item not in self.loot_handler.items[72:]:
-                continue
+            # if mythic_only and item not in self.loot_handler.items[72:]:
+            #     continue
             name = f"**{item.name}**" if "Firm" in item.name else f"{item.name}"
             val = val + f"{name}: "
             counts = Counter(self.loot[key])
