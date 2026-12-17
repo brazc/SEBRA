@@ -7,4 +7,3 @@ START_PHASE_5 = "Grand Commander Pashid has arrived with the Guard to assault th
 NPC_ELIMINATED = "eliminated. Score decreased by"
 
 ITEM_ACQUISITION = "has acquired [item:"
-BOX_LOOTER_MSG = "] loots box"
