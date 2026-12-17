@@ -132,8 +132,8 @@ class BastionRun:
     def assign_phase_start_time(self, phase_number: int, start_time: datetime) -> None:
         phase = self.get_phase_by_number(phase_number)
         if phase:
-            if phase.number > 1 and phase_number != 3:
-                start_time = start_time + timedelta(seconds=90)
+            if phase.start_time is not None:
+                return
             phase.start_time = start_time
 
 
