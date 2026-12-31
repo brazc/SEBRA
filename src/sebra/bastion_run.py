@@ -130,10 +130,14 @@ class BastionRun:
         return sum(isinstance(dragons, SiegeDragon) for dragons in phase5.objectives)
 
     def assign_phase_start_time(self, phase_number: int, start_time: datetime) -> None:
-        phase = self.get_phase_by_number(phase_number)
+        phase: Phase = self.get_phase_by_number(phase_number)
         if phase:
             if phase.start_time is not None:
                 return
+            if phase.number > 1:
+                previous_phase = self.get_phase_by_number(phase.number - 1)
+                start_time = max(objective.timestamp for objective in previous_phase.objectives)
+                start_time = start_time + timedelta(seconds = 90)
             phase.start_time = start_time
 
 
@@ -263,14 +267,18 @@ class BastionRun:
         self.score = self.__calculate_score(self.log_entries)
 
     def get_duration_as_str(self, objective_time: datetime | timedelta | None, phase_begin: datetime | None = None) -> str:
+        sign = ""
         if phase_begin is not None and isinstance(objective_time, datetime):
             total_seconds = int((objective_time - phase_begin).total_seconds())
         elif isinstance(objective_time, timedelta):
-            total_seconds = int((objective_time).total_seconds())
+            if objective_time < timedelta(0):
+                objective_time = -objective_time
+                sign = "-"
+            total_seconds = int(objective_time.total_seconds())
         else:
             return "--:--"
         minutes, seconds = divmod(total_seconds, 60)
-        return f"{minutes:02d}:{seconds:02d}"
+        return f"{sign}{minutes:02d}:{seconds:02d}"
 
     def phase_stats_as_str(self, phase_number: int) -> str:
         phase = self.get_phase_by_number(phase_number)
